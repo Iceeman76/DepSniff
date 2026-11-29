@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Xml.Linq;
 using DotNetLab.DepSniff.Models;
+using Microsoft.Build.Construction;
 using Microsoft.Build.Evaluation;
 
 namespace DotNetLab.DepSniff.Services;
@@ -9,14 +10,22 @@ public sealed class DependencyAnalyzer
 {
     private static readonly StringComparer PathComparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
-    public List<ProjectInfo> AnalyzeSolution(string slnxPath, Action<string>? onProgress = null)
+    public List<ProjectInfo> AnalyzeSolution(string solutionPath, Action<string>? onProgress = null)
     {
-        var solutionPath = Path.GetFullPath(slnxPath);
-        var solutionFolder = Path.GetDirectoryName(solutionPath)!;
-        var solution = XDocument.Load(solutionPath);
-        var projectPaths = solution.Descendants().Where(element => element.Name.LocalName == "Project").Select(element => (string)element.Attribute("Path")!).Where(path => path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)).Select(path => ResolvePath(solutionFolder, path));
+        var fullPath = Path.GetFullPath(solutionPath);
+        var projectPaths = fullPath.EndsWith(".sln", StringComparison.OrdinalIgnoreCase)
+            ? SolutionFile.Parse(fullPath).ProjectsInOrder.Where(project => project.ProjectType is not SolutionProjectType.SolutionFolder && project.RelativePath.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)).Select(project => project.AbsolutePath)
+            : ReadXmlSolutionProjects(fullPath);
 
         return AnalyzeProjects(projectPaths, onProgress);
+    }
+
+    private static IEnumerable<string> ReadXmlSolutionProjects(string solutionPath)
+    {
+        var solutionFolder = Path.GetDirectoryName(solutionPath)!;
+        var solution = XDocument.Load(solutionPath);
+
+        return solution.Descendants().Where(element => element.Name.LocalName == "Project").Select(element => (string)element.Attribute("Path")!).Where(path => path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)).Select(path => ResolvePath(solutionFolder, path));
     }
 
     public List<ProjectInfo> AnalyzeProjects(IEnumerable<string> projectPaths, Action<string>? onProgress = null)

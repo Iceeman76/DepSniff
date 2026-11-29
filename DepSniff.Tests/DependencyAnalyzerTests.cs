@@ -160,6 +160,34 @@ public sealed class DependencyAnalyzerTests
     }
 
     [Test]
+    public async Task AnalyzeAsyncParsesClassicSolutionsAndFollowsProjectReferences()
+    {
+        Directory.CreateDirectory(Path.Combine(projectFolder, "Source"));
+        WriteProject(Path.Combine("Source", "App.csproj"), """<ItemGroup><ProjectReference Include="../Library.csproj" /></ItemGroup>""");
+        WriteProject("Library.csproj");
+        var solutionPath = Path.Combine(projectFolder, "App.SLN");
+        File.WriteAllText(solutionPath, """
+            Microsoft Visual Studio Solution File, Format Version 12.00
+            Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Source.csproj", "Source.csproj", "{6A5C3AA2-25C4-4C2E-8B63-09C40280A40B}"
+            EndProject
+            Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "App", "Source\App.csproj", "{1E38359C-0416-493E-A7F9-663A567E375D}"
+            EndProject
+            Project("{F2A71F9B-5D33-465A-A702-920D77279786}") = "Ignored", "Ignored.fsproj", "{3889B396-E9A4-4FCC-A924-991C4A4EC81B}"
+            EndProject
+            Global
+                GlobalSection(NestedProjects) = preSolution
+                    {1E38359C-0416-493E-A7F9-663A567E375D} = {6A5C3AA2-25C4-4C2E-8B63-09C40280A40B}
+                EndGlobalSection
+            EndGlobal
+            """);
+
+        var report = await new DepSniffAnalysis().AnalyzeAsync(solutionPath);
+
+        Assert.That(report.Projects.Select(candidate => candidate.Name), Is.EqualTo(new[] { "App", "Library" }));
+        Assert.That(report.Projects[0].Dependencies.Single().ProjectPath, Is.EqualTo(Path.Combine(projectFolder, "Library.csproj")));
+    }
+
+    [Test]
     public void AnalyzeProjectHonorsVersionOverrideAndCustomAssetsPath()
     {
         WriteProject("App.csproj", """

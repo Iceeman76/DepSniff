@@ -13,11 +13,11 @@
 
 # DepSniff 🕵️‍♂️
 
-**DepSniff** is a lightweight .NET CLI tool designed to help you clean up your C# projects by identifying redundant NuGet packages and project references. It "sniffs out" dependencies that are already provided transitively by other references or appear to be unused in your source code.
+**DepSniff** analyzes C# project dependencies from the command line or a Windows desktop app. It finds NuGet packages and project references that are already available transitively or appear to be unused in your source code. The CLI and desktop app use the same analysis in `DepSniff.Core`.
 
 ## Features
 
-- 📂 **Supports Modern Solutions**: Works with both `.csproj` and the new Visual Studio solution format `.slnx`.
+- 📂 **Project and solution support**: Works with C# projects (`.csproj`) and both Visual Studio solution formats (`.sln` and `.slnx`).
 - 🔗 **Redundancy Detection**: Identifies NuGet packages and project references that are explicitly added but already inherited transitively.
 - 🔍 **Usage Analysis**: Uses Roslyn and MSBuildWorkspace to identify assembly references used by the C# compiler, including aliases, attributes, extension methods and conditional compilation across target frameworks.
 - 📊 **Clear Reporting**: Generates easy-to-read tables using [Spectre.Console](https://spectreconsole.net/) to show the status of each dependency.
@@ -44,6 +44,18 @@ dotnet build
 
 ## Usage
 
+### Windows desktop
+
+```powershell
+dotnet run --project DepSniff.Wpf
+```
+
+Restore the project or solution you want to analyze with `dotnet restore <PATH_TO_PROJECT_OR_SOLUTION>`. In the app, choose a `.csproj`, `.sln` or `.slnx` file with **Browse**, then select **Analyze**.
+
+Select a project to see its compiler usage, transitive candidates and analysis warnings in **Report**. **Dependency Graph** shows the selected project's direct project and NuGet references and the analyzed projects that reference it. Click a project node to follow its references. Dashed amber arrows mark direct references that are also reachable transitively.
+
+### Command line
+
 Run DepSniff by pointing it to a solution or project file:
 
 ```powershell
@@ -52,7 +64,7 @@ dotnet run --project DepSniff -- <PATH_TO_PROJECT_OR_SOLUTION>
 
 First run `dotnet restore <PATH_TO_PROJECT_OR_SOLUTION>` for the target being analyzed. DepSniff reads the restored `project.assets.json` files and warns if they are missing or unreadable. Referenced projects are followed even when they are not listed in the solution or the input is a single `.csproj`.
 
-If you run it without arguments, it searches for a single `.slnx` or `.csproj` file in the current directory:
+If you run it without arguments, it searches for a single `.csproj`, `.sln` or `.slnx` file in the current directory:
 
 ```powershell
 dotnet run --project DepSniff

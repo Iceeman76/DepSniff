@@ -1,5 +1,5 @@
 using DotNetLab.DepSniff.Commands;
-using Microsoft.Build.Locator;
+using DotNetLab.DepSniff.Services;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -11,10 +11,7 @@ public static class Program
     {
         try
         {
-            if (MSBuildLocator.IsRegistered is false)
-            {
-                MSBuildLocator.RegisterDefaults();
-            }
+            DepSniffAnalysis.InitializeMSBuild();
         }
         catch (Exception exception)
         {

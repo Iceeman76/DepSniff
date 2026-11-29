@@ -1,4 +1,6 @@
 <Solution>
+  <Project Path="DepSniff.Core/DepSniff.Core.csproj" />
   <Project Path="DepSniff.Tests/DepSniff.Tests.csproj" />
+  <Project Path="DepSniff.Wpf/DepSniff.Wpf.csproj" />
   <Project Path="DepSniff/DepSniff.csproj" />
 </Solution>
